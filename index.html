@@ -50,24 +50,36 @@ let h=`<div class="sc">${P.map((x,i)=>`<span class="chip ${i==cur?"on":""}">${es
 <h2>${esc(p.name)} ist dran</h2>`;
 if(!res){h+=`<a class="btn sp" href="https://open.spotify.com/search/${q}" target="_blank" rel="noopener">▶ Song in Spotify öffnen</a>
 <div class="card"><p style="margin:0 0 8px">Bonus raten (optional): Titel + Interpret richtig = 1 🪙, Jahr genau = 1 🪙</p>
-<input placeholder="Titel" value="${esc(G.t)}" oninput="G.t=this.value" style="margin-bottom:8px">
-<input placeholder="Interpret" value="${esc(G.a)}" oninput="G.a=this.value" style="margin-bottom:8px">
-<input placeholder="Jahr genau" type="number" inputmode="numeric" value="${esc(G.y)}" oninput="G.y=this.value"></div>
+<input placeholder="Titel" value="${esc(G.t)}" oninput="G.t=this.value;save()" style="margin-bottom:8px">
+<input placeholder="Interpret" value="${esc(G.a)}" oninput="G.a=this.value;save()" style="margin-bottom:8px">
+<select onchange="G.y=this.value;save()"><option value="">Jahr genau (optional)</option>${Array.from({length:66},(_,k)=>1960+k).map(y=>`<option ${G.y==y?"selected":""}>${y}</option>`).join("")}</select></div>
 <p>Dann tippe unten, wo der Song in deiner Zeitleiste hingehört.</p>`}
 else{h+=`<div class="res ${res.ok?"ok":"no"}">${res.bought?"Karte gekauft ✓":res.ok?"Richtig sortiert ✓":"Falsch sortiert ✗"}</div>
 <div class="card song"><div class="yr">${song[2]}</div><div><div class="ti">${esc(song[0])}</div><div class="ar">${esc(song[1])}</div></div></div>
 <div class="card"><small>💡 ${esc(song[3])}</small></div><div class="card">Titel ${res.tt?"✓":"✗"} · Interpret ${res.aa?"✓":"✗"} · Jahr genau ${res.yy?"✓":"✗"}<br><b>+${res.gain} 🪙</b></div>`;
 if(!res.ok&&p.tk>=3)h+=`<button class="sec" onclick="buy()">3 🪙 einlösen: Karte behalten</button>`}
 h+=`<h2>Zeitleiste von ${esc(p.name)}</h2>`;
-p.tl.forEach((s,i)=>{if(!res)h+=`<button class="slot" onclick="place(${i})">hier einsortieren</button>`;
+p.tl.forEach((s,i)=>{if(!res)h+=`<button class="slot" onclick="place(${i})">${lab(p.tl,i)}</button>`;
 h+=`<div class="card song"><div class="yr">${s[2]}</div><div><div class="ti">${esc(s[0])}</div><div class="ar">${esc(s[1])}</div></div></div>`});
-if(!res)h+=`<button class="slot" onclick="place(${p.tl.length})">hier einsortieren</button>`;
+if(!res)h+=`<button class="slot" onclick="place(${p.tl.length})">${lab(p.tl,p.tl.length)}</button>`;
 else h+=`<button onclick="next()">Weiter</button>`;
-app.innerHTML=h}
+h+=`<button class="sec" onclick="newGame(this)" style="margin-top:24px">🔄 Neues Spiel</button>`;app.innerHTML=h}
 function place(i){const p=P[cur],t=p.tl,a=t[i-1],b=t[i];const ok=(!a||a[2]<=song[2])&&(!b||song[2]<=b[2]);if(ok)t.splice(i,0,song);
 const tt=like(G.t,song[0]),aa=like(G.a,song[1]),yy=+G.y===song[2];const gain=(tt&&aa?1:0)+(yy?1:0);p.tk+=gain;res={ok,tt,aa,yy,gain};play()}
 function buy(){const p=P[cur];p.tk-=3;ins(p.tl,song);res.ok=true;res.bought=true;play()}
 function next(){if(res.ok&&P[cur].tl.length>=goal){winner=P[cur];return end()}res=null;G={t:"",a:"",y:""};cur=(cur+1)%P.length;song=pick(P[cur]);play()}
-function end(){app.innerHTML=`<h1>🏆 ${esc(winner.name)} gewinnt!</h1><p>${goal} Karten richtig einsortiert.</p><button onclick="start()">Nochmal mit denselben Spielern</button><button class="sec" onclick="setup()">Spieler ändern</button>`}
-setup();
+function end(){app.innerHTML=`<h1>🏆 ${esc(winner.name)} gewinnt!</h1><p>${goal} Karten richtig einsortiert.</p><button onclick="start()">Nochmal mit denselben Spielern</button><button class="sec" onclick="setup()">Spieler ändern</button><button class="sec" onclick="newGame(this)">🔄 Neues Spiel</button>`}
+
+let mode="setup";const KEY="hitstar-v1";
+const ix=x=>SONGS.indexOf(x);
+function lab(t,i){const a=t[i-1],b=t[i];return !a?"vor "+b[2]:!b?"nach "+a[2]:"zwischen "+a[2]+" und "+b[2]}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({P:P.map(p=>({name:p.name,age:p.age,tk:p.tk||0,tl:p.tl.map(ix)})),cur,goal,used:[...used].map(ix),song:song?ix(song):-1,res,G,winner:winner?P.indexOf(winner):-1,mode}))}catch(e){}}
+function newGame(btn){if(!window._c){window._c=1;btn.textContent="Sicher? Nochmal tippen";setTimeout(()=>{window._c=0;try{btn.textContent="🔄 Neues Spiel"}catch(e){}},3000);return}
+window._c=0;try{localStorage.removeItem(KEY)}catch(e){}P=[];cur=0;used=new Set();song=null;res=null;winner=null;G={t:"",a:"",y:""};setup()}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||"null");
+if(d&&d.P&&d.P.length){P=d.P.map(p=>({name:p.name,age:p.age,tk:p.tk,tl:p.tl.map(i=>SONGS[i]).filter(Boolean)}));cur=d.cur||0;goal=d.goal||10;used=new Set((d.used||[]).map(i=>SONGS[i]).filter(Boolean));song=d.song>=0?SONGS[d.song]:null;res=d.res||null;G=d.G||{t:"",a:"",y:""};winner=d.winner>=0?P[d.winner]:null;
+if(d.mode=="play"&&song&&P[cur])return play();if(d.mode=="end"&&winner)return end()}}catch(e){}setup()}
+const _s=setup,_p=play,_e=end;
+setup=function(){mode="setup";_s();save()};play=function(){mode="play";_p();save()};end=function(){mode="end";_e();save()};
+load();
 </script></body></html>
