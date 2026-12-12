@@ -1,6 +1,6 @@
-<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Hit Star</title>
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hit Star">
-<meta name="claude:search" content="Hit Star ist ein Musik-Ratespiel nach dem Vorbild von Hitster. Spieler geben Namen und Alter ein, hören Songs über Spotify und sortieren sie in ihre Zeitleiste ein. Die Songs passen zur Jugendzeit der Spieler. Dunkles Design für das Handy.">
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Hit Star Schlemmi Edition</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hit Star Schlemmi">
+<meta name="claude:search" content="Hit Star Schlemmi Edition ist ein Musik-Ratespiel nach dem Vorbild von Hitster. Spieler geben Namen und Alter ein, hören Songs über Spotify und sortieren sie in ihre Zeitleiste ein. Die Songs passen zur Jugendzeit der Spieler. Dunkles Design für das Handy.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#150d2b"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 :root{--ink:#150d2b;--line:#3a2a63;--bd:#3a2a63;--tx:#f5f0ff;--mu:#a99bd0;--pink:#ff3d8b;--vio:#8a5cff;--amb:#ffb938;--ok:#27d6a0;--no:#ff5a5f;--c:#8a5cff;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -10,6 +10,7 @@ body{margin:0;min-height:100vh;color:var(--tx);font:16px/1.4 "Avenir Next","SF P
 #app{max-width:480px;margin:0 auto;padding:16px 16px 40px}
 h1,h2,.yr,.res,.vinyl span{font-family:"Avenir Next Condensed","Futura","Arial Narrow",sans-serif}
 h1{font-size:42px;line-height:1;margin:10px 0 8px;font-weight:800;letter-spacing:.5px;display:flex;align-items:center;gap:12px}
+.sub{display:block;font-size:20px;font-weight:600;letter-spacing:.5px;color:var(--amb);margin-top:2px}
 .logo{width:40px;height:40px;border-radius:50%;flex:none;background:radial-gradient(circle,var(--pink) 0 22%,#150d2b 23% 27%,transparent 28%),repeating-radial-gradient(circle,#2a1a4d 0 2px,#150d2b 2px 4px);box-shadow:0 0 0 2px var(--line),0 0 18px #ff3d8b66}
 h2{font-size:26px;margin:18px 0 8px;font-weight:700}
 p{color:var(--mu);margin:4px 0 12px}
@@ -63,7 +64,7 @@ function pick(p){const c=NOW-p.age+16;let pool=SONGS.filter(s=>!used.has(s));if(
 const w=pool.map(s=>p.age<=16?(s[2]>=NOW-p.age-2?1:.5*Math.exp(-Math.pow((NOW-p.age-2-s[2])/5,2)/2)+.003):Math.exp(-Math.pow((s[2]-c)/8,2)/2)+.03);let r=Math.random()*w.reduce((a,b)=>a+b,0);
 for(let i=0;i<pool.length;i++){r-=w[i];if(r<=0){used.add(pool[i]);return pool[i]}}const s=pool[0];used.add(s);return s}
 function setup(){
-app.innerHTML=`<h1><span class="logo"></span>Hit Star</h1><p>Spieler mit Alter eintragen. Die Songs passen zur Jugendzeit des Spielers, der gerade dran ist.</p>
+app.innerHTML=`<h1><span class="logo"></span><span>Hit Star<span class="sub">Schlemmi Edition</span></span></h1><p>Spieler mit Alter eintragen. Die Songs passen zur Jugendzeit des Spielers, der gerade dran ist.</p>
 <div class="card"><div class="row"><input id="n" placeholder="Name" maxlength="20"><input id="a" type="number" inputmode="numeric" placeholder="Alter" min="5" max="99"></div>
 <button class="sec" onclick="add()">+ Spieler hinzufügen</button></div>
 ${P.map((p,i)=>`<div class="card pl"><span><b>${esc(p.name)}</b> · ${p.age} Jahre</span><button class="x sec" onclick="P.splice(${i},1);setup()">✕</button></div>`).join("")}
@@ -87,7 +88,7 @@ for(const w of cw)if(w.length>=5&&gw.some(x=>x.length>=4&&(near(x,w)||near(phon(
 return false}
 let G={t:"",a:"",y:""},need=false;
 function ins(t,s){let i=0;while(i<t.length&&t[i][2]<=s[2])i++;t.splice(i,0,s)}
-function start(){used.clear();P.forEach(p=>{p.tl=[pick(p)];p.tk=0});cur=0;winner=null;res=null;G={t:"",a:"",y:""};song=pick(P[0]);play()}
+function start(){for(let i=P.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[P[i],P[j]]=[P[j],P[i]]}used.clear();P.forEach(p=>{p.tl=[pick(p)];p.tk=0});cur=0;winner=null;res=null;G={t:"",a:"",y:""};song=pick(P[0]);play()}
 function play(){const p=P[cur],q=encodeURIComponent(song[0]+" "+song[1]);
 let h=`<div class="sc">${P.map((x,i)=>`<span class="chip ${i==cur?"on":""}">${esc(x.name)} ${x.tl.length}/${goal} · ${x.tk} 🪙</span>`).join("")}</div>
 <h2>${esc(p.name)} ist dran</h2>`;
