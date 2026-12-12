@@ -42,7 +42,18 @@ function list(){const r=SONGS.slice().sort((a,b)=>a[2]-b[2]);app.innerHTML=`<but
 function add(){const n=$("n").value.trim(),a=+$("a").value;if(!n||!(a>=5&&a<=99))return alert?0:0;P.push({name:n,age:a,tl:[],tk:0});setup()}
 const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
 function lev(a,b){const m=[];for(let i=0;i<=a.length;i++)m[i]=[i];for(let j=1;j<=b.length;j++)m[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]==b[j-1]?0:1));return m[a.length][b.length]}
-function like(g,t){g=norm(g);t=norm(t);if(g.length<2)return false;if(g==t)return true;if(g.length>=4&&(t.includes(g)||g.includes(t)))return true;return t.length>5&&lev(g,t)<=Math.floor(t.length/5)}
+const STOP=new Set(["the","a","an","die","der","das","and","feat","featuring","ft","vs","und"]);
+const strip=x=>String(x).toLowerCase().replace(/ß/g,"ss").normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const words=x=>strip(x).replace(/[^a-z0-9]+/g," ").split(" ").filter(w=>w&&!STOP.has(w));
+const phon=w=>w.replace(/ph/g,"f").replace(/ck/g,"k").replace(/qu/g,"kf").replace(/[cq]/g,"k").replace(/x/g,"ks").replace(/[wv]/g,"f").replace(/z/g,"s").replace(/y/g,"i").replace(/th|dh/g,"t").replace(/h/g,"").replace(/[aeiou]+/g,"a").replace(/(.)\1+/g,"$1");
+function near(a,b,ph){if(!a||!b)return false;if(a===b)return true;const L=Math.max(a.length,b.length);return L>3&&lev(a,b)<=(ph&&L<5?0:Math.floor(L*.25))}
+function like(g,t){const gw=words(g);if(!gw.length)return false;const g1=gw.join(""),g2=gw.map(phon).join("");
+const cs=[t,t.replace(/\([^)]*\)/g," ")].concat(t.split(/ & |, | feat\.? | ft\.? /i));
+for(const c of cs){const cw=words(c);if(!cw.length)continue;const t1=cw.join(""),t2=cw.map(phon).join("");
+if(near(g1,t1)||near(g2,t2,1))return true;
+if(t1.length>=4&&g1.includes(t1))return true;if(g1.length>=4&&t1.includes(g1))return true;
+for(const w of cw)if(w.length>=5&&gw.some(x=>x.length>=4&&(near(x,w)||near(phon(x),phon(w),1))))return true}
+return false}
 let G={t:"",a:"",y:""},need=false;
 function ins(t,s){let i=0;while(i<t.length&&t[i][2]<=s[2])i++;t.splice(i,0,s)}
 function start(){used.clear();P.forEach(p=>{p.tl=[pick(p)];p.tk=0});cur=0;winner=null;res=null;G={t:"",a:"",y:""};song=pick(P[0]);play()}
@@ -51,8 +62,8 @@ let h=`<div class="sc">${P.map((x,i)=>`<span class="chip ${i==cur?"on":""}">${es
 <h2>${esc(p.name)} ist dran</h2>`;
 if(!res){h+=`<a class="btn sp" href="https://open.spotify.com/search/${q}" target="_blank" rel="noopener">▶ Song in Spotify öffnen</a>
 <div class="card"><p style="margin:0 0 8px"><b>Pflicht:</b> Titel oder Interpret eintragen, sonst zählt die Karte nicht. Bonus: beides richtig = 1 🪙, Jahr genau = 1 🪙</p>${need?`<p style="color:var(--no);font-weight:700;margin:0 0 8px">Bitte erst Titel oder Interpret eintragen!</p>`:""}
-<input placeholder="Titel (oder Interpret)" value="${esc(G.t)}" oninput="G.t=this.value;save()" style="margin-bottom:8px">
-<input placeholder="Interpret (oder Titel)" value="${esc(G.a)}" oninput="G.a=this.value;save()" style="margin-bottom:8px">
+<div class="row" style="margin-bottom:8px"><input id="gt" placeholder="Titel (oder Interpret)" value="${esc(G.t)}" oninput="G.t=this.value;save()" style="flex:1;width:auto"><button class="x" onclick="mic('t',this)" style="width:56px;margin:0;font-size:20px">🎤</button></div>
+<div class="row" style="margin-bottom:8px"><input id="ga" placeholder="Interpret (oder Titel)" value="${esc(G.a)}" oninput="G.a=this.value;save()" style="flex:1;width:auto"><button class="x" onclick="mic('a',this)" style="width:56px;margin:0;font-size:20px">🎤</button></div><p id="ms" style="margin:0 0 8px;font-size:14px"></p>
 <select onchange="G.y=this.value;save()"><option value="">Jahr genau (optional)</option>${Array.from({length:66},(_,k)=>1960+k).map(y=>`<option ${G.y==y?"selected":""}>${y}</option>`).join("")}</select></div>
 <p>Dann tippe unten, wo der Song in deiner Zeitleiste hingehört.</p>`}
 else{h+=`<div class="res ${res.ok?"ok":"no"}">${res.bought?"Karte gekauft ✓":res.ok?"Richtig ✓":!res.pl?"Falsch einsortiert ✗":"Titel/Interpret nicht erkannt ✗"}</div>
@@ -65,9 +76,17 @@ h+=`<div class="card song"><div class="yr">${s[2]}</div><div><div class="ti">${e
 if(!res)h+=`<button class="slot" onclick="place(${p.tl.length})">${lab(p.tl,p.tl.length)}</button>`;
 else h+=`<button onclick="next()">Weiter</button>`;
 h+=`<button class="sec" onclick="newGame(this)" style="margin-top:24px">🔄 Neues Spiel</button>`;app.innerHTML=h}
+function mic(k,btn){const SR=window.SpeechRecognition||window.webkitSpeechRecognition,st=document.getElementById("ms");
+if(!SR){st.textContent="Spracheingabe geht hier nicht. Nutze das Mikrofon auf der Tastatur.";return}
+let r;try{r=new SR()}catch(e){st.textContent="Spracheingabe geht hier nicht. Nutze das Mikrofon auf der Tastatur.";return}
+r.lang="de-DE";r.interimResults=false;r.maxAlternatives=1;btn.textContent="🔴";st.textContent="Ich höre zu …";
+r.onresult=e=>{const t=e.results[0][0].transcript;G[k]=t;document.getElementById("g"+k).value=t;save();st.textContent="Erkannt: "+t};
+r.onerror=e=>{st.textContent="Spracheingabe nicht möglich ("+e.error+"). Nutze das Mikrofon auf der Tastatur."};
+r.onend=()=>{btn.textContent="🎤"};
+try{r.start()}catch(e){st.textContent="Spracheingabe konnte nicht starten."}}
 function place(i){const p=P[cur],t=p.tl,a=t[i-1],b=t[i];
 if(!G.t.trim()&&!G.a.trim()){need=true;play();return}
-const pl=(!a||a[2]<=song[2])&&(!b||song[2]<=b[2]);const tt=like(G.t,song[0]),aa=like(G.a,song[1]),yy=+G.y===song[2];const nm=tt||aa;const ok=pl&&nm;
+const pl=(!a||a[2]<=song[2])&&(!b||song[2]<=b[2]);const tt=like(G.t,song[0])||like(G.a,song[0]),aa=like(G.a,song[1])||like(G.t,song[1]),yy=+G.y===song[2];const nm=tt||aa;const ok=pl&&nm;
 if(ok)t.splice(i,0,song);const gain=(tt&&aa?1:0)+(yy?1:0);p.tk+=gain;need=false;res={ok,pl,nm,tt,aa,yy,gain};play()}
 function buy(){const p=P[cur];p.tk-=3;ins(p.tl,song);res.ok=true;res.bought=true;play()}
 function next(){if(res.ok&&P[cur].tl.length>=goal){winner=P[cur];return end()}res=null;need=false;G={t:"",a:"",y:""};cur=(cur+1)%P.length;song=pick(P[cur]);play()}
