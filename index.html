@@ -43,6 +43,9 @@ a.sp{background:#1ed760;color:#06210f;box-shadow:0 8px 20px #1ed76044;font-size:
 .song .yr{flex:none;min-width:84px;display:grid;place-items:center;padding:12px 8px;font-size:34px;font-weight:800;color:#150d2b;background:var(--c);letter-spacing:.5px;border-radius:15px 0 0 15px}
 .song .tx{padding:10px 14px;align-self:center}
 .ti{font-weight:700;line-height:1.2}.ar{color:var(--mu);font-size:14px}
+.seg{display:flex;gap:6px;padding:5px;border-radius:18px;background:#ffffff0d;border:1px solid var(--line);margin:12px 0}
+.seg button{margin:0;padding:11px 6px;font-size:15px;background:transparent;box-shadow:none;color:var(--mu);border-radius:13px}
+.seg button.on{background:linear-gradient(135deg,var(--pink),var(--vio));color:#fff;box-shadow:0 4px 14px #ff3d8b44}
 .res{text-align:center;font-size:28px;font-weight:800;padding:14px;border-radius:18px;margin:10px 0;animation:pop .35s ease-out}
 .res.ok{background:linear-gradient(135deg,#27d6a0,#2fb8ff);color:#06231c}.res.no{background:linear-gradient(135deg,#ff5a5f,#ff3d8b);color:#fff}
 table td,table th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
@@ -88,34 +91,29 @@ function start(){used.clear();P.forEach(p=>{p.tl=[pick(p)];p.tk=0});cur=0;winner
 function play(){const p=P[cur],q=encodeURIComponent(song[0]+" "+song[1]);
 let h=`<div class="sc">${P.map((x,i)=>`<span class="chip ${i==cur?"on":""}">${esc(x.name)} ${x.tl.length}/${goal} · ${x.tk} 🪙</span>`).join("")}</div>
 <h2>${esc(p.name)} ist dran</h2>`;
-if(!res){h+=`<div class="vinyl"><span>?</span></div><a class="btn sp" href="https://open.spotify.com/search/${q}" target="_blank" rel="noopener">▶ Song in Spotify öffnen</a>
-<div class="card"><p style="margin:0 0 8px"><b>Pflicht:</b> Titel oder Interpret eintragen, sonst zählt die Karte nicht. Bonus: beides richtig = 1 🪙, Jahr genau = 1 🪙</p>${need?`<p style="color:var(--no);font-weight:700;margin:0 0 8px">Bitte erst Titel oder Interpret eintragen!</p>`:""}
-<div class="row" style="margin-bottom:8px"><input id="gt" placeholder="Titel (oder Interpret)" value="${esc(G.t)}" oninput="G.t=this.value;save()" style="flex:1;width:auto"><button class="x" onclick="mic('t',this)" style="width:56px;margin:0;font-size:20px">🎤</button></div>
-<div class="row" style="margin-bottom:8px"><input id="ga" placeholder="Interpret (oder Titel)" value="${esc(G.a)}" oninput="G.a=this.value;save()" style="flex:1;width:auto"><button class="x" onclick="mic('a',this)" style="width:56px;margin:0;font-size:20px">🎤</button></div><p id="ms" style="margin:0 0 8px;font-size:14px"></p>
-<select onchange="G.y=this.value;save()"><option value="">Jahr genau (optional)</option>${Array.from({length:66},(_,k)=>1960+k).map(y=>`<option ${G.y==y?"selected":""}>${y}</option>`).join("")}</select></div>
-<p>Dann tippe unten, wo der Song in deiner Zeitleiste hingehört.</p>`}
-else{h+=`<div class="res ${res.ok?"ok":"no"}">${res.bought?"Karte gekauft ✓":res.ok?"Richtig ✓":!res.pl?"Falsch einsortiert ✗":"Titel/Interpret nicht erkannt ✗"}</div>
+if(!res){const nm=G.w==="name";h+=`<div class="vinyl"><span>?</span></div><a class="btn sp" href="https://open.spotify.com/search/${q}" target="_blank" rel="noopener">▶ Song in Spotify öffnen</a>
+<div class="seg"><button class="${nm?"":"on"}" onclick="setW('jahr')">Jahr einsortieren</button><button class="${nm?"on":""}" onclick="setW('name')">Titel &amp; Interpret</button></div>`;
+const inp=`<input id="gt" placeholder="Titel" value="${esc(G.t)}" oninput="G.t=this.value;save()" style="margin-bottom:8px"><input id="ga" placeholder="Interpret" value="${esc(G.a)}" oninput="G.a=this.value;save()" style="margin-bottom:8px">`;
+if(!nm)h+=`<div class="card"><p style="margin:0 0 8px">Bonus (optional): Titel und Interpret richtig = 1 🪙, Jahr genau = 1 🪙</p>${inp}<select onchange="G.y=this.value;save()"><option value="">Jahr genau (optional)</option>${Array.from({length:66},(_,k)=>1960+k).map(y=>`<option ${G.y==y?"selected":""}>${y}</option>`).join("")}</select></div><p>Tippe unten, wo der Song in deiner Zeitleiste hingehört.</p>`;
+else h+=`<div class="card"><p style="margin:0 0 8px">${kid(p)?"Beim Jahr unsicher? Gib Titel oder Interpret ein. Stimmt eins davon, bekommst du die Karte trotzdem.":"Beim Jahr unsicher? Gib Titel und Interpret ein. Stimmt beides, bekommst du die Karte trotzdem."}</p>${need?`<p style="color:var(--no);font-weight:700;margin:0 0 8px">${kid(p)?"Bitte Titel oder Interpret eintragen!":"Bitte Titel und Interpret eintragen!"}</p>`:""}${inp}<button onclick="checkName()" style="margin-bottom:0">Antwort prüfen</button></div>`}
+else{h+=`<div class="res ${res.ok?"ok":"no"}">${res.bought?"Karte gekauft ✓":res.ok?(res.by=="name"?"Richtig erkannt ✓":"Richtig ✓"):res.by=="name"?"Titel/Interpret nicht erkannt ✗":"Falsch einsortiert ✗"}</div>
 <div class="song" style="--c:${col(song[2])}"><div class="yr">${song[2]}</div><div class="tx"><div class="ti">${esc(song[0])}</div><div class="ar">${esc(song[1])}</div></div></div>
-<div class="card"><small>💡 ${esc(song[3])}</small></div><div class="card">Titel ${res.tt?"✓":"✗"} · Interpret ${res.aa?"✓":"✗"} · Jahr genau ${res.yy?"✓":"✗"}<br><b>+${res.gain} 🪙</b></div>`;
+<div class="card"><small>💡 ${esc(song[3])}</small></div><div class="card">Titel ${res.tt?"✓":"✗"} · Interpret ${res.aa?"✓":"✗"}${res.by=="name"?"":` · Jahr genau ${res.yy?"✓":"✗"}<br><b>+${res.gain} 🪙</b>`}</div>`;
 if(!res.ok&&p.tk>=3)h+=`<button class="sec" onclick="buy()">3 🪙 einlösen: Karte behalten</button>`;h+=`<button onclick="next()">Weiter</button>`}
 h+=`<h2>Zeitleiste von ${esc(p.name)}</h2><div class="tl">`;
-p.tl.forEach((s,i)=>{if(!res)h+=`<button class="slot" onclick="place(${i})">${lab(p.tl,i)}</button>`;
+p.tl.forEach((s,i)=>{if(!res&&G.w!=="name")h+=`<button class="slot" onclick="place(${i})">${lab(p.tl,i)}</button>`;
 h+=`<div class="song" style="--c:${col(s[2])}"><div class="yr">${s[2]}</div><div class="tx"><div class="ti">${esc(s[0])}</div><div class="ar">${esc(s[1])}</div></div></div>`});
-if(!res)h+=`<button class="slot" onclick="place(${p.tl.length})">${lab(p.tl,p.tl.length)}</button>`;
+if(!res&&G.w!=="name")h+=`<button class="slot" onclick="place(${p.tl.length})">${lab(p.tl,p.tl.length)}</button>`;
 h+="</div>";
 h+=`<button class="sec" onclick="newGame(this)" style="margin-top:24px">🔄 Neues Spiel</button>`;app.innerHTML=h}
-function mic(k,btn){const SR=window.SpeechRecognition||window.webkitSpeechRecognition,st=document.getElementById("ms");
-if(!SR){st.textContent="Spracheingabe geht hier nicht. Nutze das Mikrofon auf der Tastatur.";return}
-let r;try{r=new SR()}catch(e){st.textContent="Spracheingabe geht hier nicht. Nutze das Mikrofon auf der Tastatur.";return}
-r.lang="de-DE";r.interimResults=false;r.maxAlternatives=1;btn.textContent="🔴";st.textContent="Ich höre zu …";
-r.onresult=e=>{const t=e.results[0][0].transcript;G[k]=t;document.getElementById("g"+k).value=t;save();st.textContent="Erkannt: "+t};
-r.onerror=e=>{st.textContent="Spracheingabe nicht möglich ("+e.error+"). Nutze das Mikrofon auf der Tastatur."};
-r.onend=()=>{btn.textContent="🎤"};
-try{r.start()}catch(e){st.textContent="Spracheingabe konnte nicht starten."}}
 function place(i){const p=P[cur],t=p.tl,a=t[i-1],b=t[i];
-if(!G.t.trim()&&!G.a.trim()){need=true;play();return}
-const pl=(!a||a[2]<=song[2])&&(!b||song[2]<=b[2]);const tt=like(G.t,song[0])||like(G.a,song[0]),aa=like(G.a,song[1])||like(G.t,song[1]),yy=+G.y===song[2];const nm=tt||aa;const ok=pl&&nm;
-if(ok)t.splice(i,0,song);const gain=(tt&&aa?1:0)+(yy?1:0);p.tk+=gain;need=false;res={ok,pl,nm,tt,aa,yy,gain};play()}
+const ok=(!a||a[2]<=song[2])&&(!b||song[2]<=b[2]);const tt=like(G.t,song[0])||like(G.a,song[0]),aa=like(G.a,song[1])||like(G.t,song[1]),yy=+G.y===song[2];
+if(ok)t.splice(i,0,song);const gain=(tt&&aa?1:0)+(yy?1:0);p.tk+=gain;need=false;res={ok,pl:ok,tt,aa,yy,gain,by:"jahr"};play()}
+const kid=p=>p.age<16;
+function checkName(){const p=P[cur];if(kid(p)?(!G.t.trim()&&!G.a.trim()):(!G.t.trim()||!G.a.trim())){need=true;play();return}
+const tt=like(G.t,song[0])||like(G.a,song[0]),aa=like(G.a,song[1])||like(G.t,song[1]),ok=kid(p)?(tt||aa):(tt&&aa);
+if(ok)ins(p.tl,song);need=false;res={ok,pl:ok,tt,aa,yy:false,gain:0,by:"name"};play()}
+function setW(w){G.w=w;need=false;play()}
 function buy(){const p=P[cur];p.tk-=3;ins(p.tl,song);res.ok=true;res.bought=true;play()}
 function next(){if(res.ok&&P[cur].tl.length>=goal){winner=P[cur];return end()}res=null;need=false;G={t:"",a:"",y:""};cur=(cur+1)%P.length;song=pick(P[cur]);play()}
 function end(){app.innerHTML=`<h1>🏆 ${esc(winner.name)} gewinnt!</h1><p>${goal} Karten richtig einsortiert.</p><button onclick="start()">Nochmal mit denselben Spielern</button><button class="sec" onclick="setup()">Spieler ändern</button><button class="sec" onclick="newGame(this)">🔄 Neues Spiel</button>`}
