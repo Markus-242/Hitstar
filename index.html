@@ -1,38 +1,66 @@
 <!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Hit Star</title>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hit Star">
 <meta name="claude:search" content="Hit Star ist ein Musik-Ratespiel nach dem Vorbild von Hitster. Spieler geben Namen und Alter ein, hören Songs über Spotify und sortieren sie in ihre Zeitleiste ein. Die Songs passen zur Jugendzeit der Spieler. Dunkles Design für das Handy.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#150d2b"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
-:root{--bg:#f5f3ff;--card:#fff;--tx:#1c1b2e;--mu:#6b6980;--ac:#7c3aed;--ok:#16a34a;--no:#dc2626;--bd:#ddd8f5;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14122a;--card:#201d3d;--tx:#f1eeff;--mu:#a29fc0;--ac:#a78bfa;--bd:#383462}}
-:root[data-theme="dark"]{--bg:#14122a;--card:#201d3d;--tx:#f1eeff;--mu:#a29fc0;--ac:#a78bfa;--bd:#383462}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,system-ui,Helvetica,Arial,sans-serif}
-#app{max-width:480px;margin:0 auto;padding:16px}
-h1{margin:8px 0 4px;font-size:28px}h2{font-size:18px;margin:16px 0 8px}p{color:var(--mu);margin:4px 0 12px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px 14px;margin:8px 0}
-input,select{font:inherit;padding:12px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);width:100%}
+:root{--ink:#150d2b;--line:#3a2a63;--bd:#3a2a63;--tx:#f5f0ff;--mu:#a99bd0;--pink:#ff3d8b;--vio:#8a5cff;--amb:#ffb938;--ok:#27d6a0;--no:#ff5a5f;--c:#8a5cff;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--ink)}
+body{margin:0;min-height:100vh;color:var(--tx);font:16px/1.4 "Avenir Next","SF Pro Rounded",system-ui,sans-serif;background:radial-gradient(120% 60% at 15% -10%,#5b2bb0aa,transparent 60%),radial-gradient(90% 50% at 110% 25%,#ff3d8b44,transparent 55%),radial-gradient(80% 40% at -10% 90%,#2fb8ff33,transparent 60%),var(--ink);background-attachment:fixed}
+#app{max-width:480px;margin:0 auto;padding:16px 16px 40px}
+h1,h2,.yr,.res,.vinyl span{font-family:"Avenir Next Condensed","Futura","Arial Narrow",sans-serif}
+h1{font-size:42px;line-height:1;margin:10px 0 8px;font-weight:800;letter-spacing:.5px;display:flex;align-items:center;gap:12px}
+.logo{width:40px;height:40px;border-radius:50%;flex:none;background:radial-gradient(circle,var(--pink) 0 22%,#150d2b 23% 27%,transparent 28%),repeating-radial-gradient(circle,#2a1a4d 0 2px,#150d2b 2px 4px);box-shadow:0 0 0 2px var(--line),0 0 18px #ff3d8b66}
+h2{font-size:26px;margin:18px 0 8px;font-weight:700}
+p{color:var(--mu);margin:4px 0 12px}
+.card{background:#ffffff0d;border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin:8px 0}
+input,select{font:inherit;padding:13px 14px;border-radius:14px;border:1.5px solid var(--line);background:#0f0820aa;color:var(--tx);width:100%}
+input::placeholder{color:#8d7fb8}
+input:focus,select:focus,button:focus-visible,a:focus-visible{outline:3px solid #ffb93899;outline-offset:2px}
 .row{display:flex;gap:8px;align-items:center}.row input:last-child{width:84px;flex:none}
-button,a.btn{display:block;width:100%;text-align:center;text-decoration:none;font:inherit;font-weight:600;padding:14px;border:0;border-radius:12px;background:var(--ac);color:#fff;margin:8px 0}
-button.sec{background:transparent;color:var(--ac);border:1px solid var(--ac)}button.x{width:auto;padding:6px 12px;margin:0}
-a.sp{background:#1db954;color:#000}
+button,a.btn{display:block;width:100%;text-align:center;text-decoration:none;font:inherit;font-weight:700;padding:15px;border:0;border-radius:16px;background:linear-gradient(135deg,var(--pink),var(--vio));color:#fff;margin:10px 0;box-shadow:0 8px 20px #ff3d8b33;transition:transform .12s}
+button:active,a.btn:active{transform:scale(.97)}
+button.sec{background:transparent;color:var(--tx);border:1.5px solid var(--line);box-shadow:none}
+button.x{width:auto;padding:6px 12px;margin:0}
+a.sp{background:#1ed760;color:#06210f;box-shadow:0 8px 20px #1ed76044;font-size:17px}
 .pl{display:flex;justify-content:space-between;align-items:center}
-.sc{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.chip{white-space:nowrap;border:1px solid var(--bd);border-radius:20px;padding:4px 10px;font-size:14px;color:var(--mu)}.chip.on{background:var(--ac);color:#fff;border-color:var(--ac)}
-.slot{background:transparent;border:2px dashed var(--ac);color:var(--ac);padding:10px;margin:4px 0}
-.song{display:flex;gap:12px;align-items:center}.yr{font-size:22px;font-weight:800;color:var(--ac);min-width:62px}.ti{font-weight:600}.ar{color:var(--mu);font-size:14px}
-.res{text-align:center;font-size:20px;font-weight:800;padding:10px;border-radius:12px;margin:8px 0}.res.ok{background:var(--ok);color:#fff}.res.no{background:var(--no);color:#fff}
-table td,table th{padding:6px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top}</style></head><body><div id="app"></div>
+.sc{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:none}
+.chip{white-space:nowrap;border:1.5px solid var(--line);border-radius:999px;padding:6px 14px;font-size:14px;color:var(--mu);background:#ffffff08}
+.chip.on{background:linear-gradient(135deg,var(--pink),var(--vio));color:#fff;border-color:transparent;font-weight:700;box-shadow:0 0 18px #ff3d8b66}
+.vinyl{width:150px;height:150px;border-radius:50%;margin:14px auto 12px;display:grid;place-items:center;background:radial-gradient(circle,var(--amb) 0 20%,#150d2b 21% 24%,transparent 25%),repeating-radial-gradient(circle,#2b1b50 0 2px,#120a26 2px 5px);box-shadow:0 0 0 3px var(--line),0 14px 40px #000a,0 0 60px #8a5cff44;animation:spin 5s linear infinite}
+.vinyl span{font-size:30px;font-weight:800;color:#150d2b}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.vinyl,.res{animation:none}}
+.tl{position:relative;padding-left:20px}
+.tl:before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:3px;border-radius:3px;background:linear-gradient(var(--pink),var(--vio),#2fb8ff)}
+.tl>*{position:relative}
+.tl>.song:before,.tl>.slot:before{content:"";position:absolute;left:-20px;top:50%;width:13px;height:13px;margin-top:-6px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px var(--ink)}
+.tl>.slot:before{width:9px;height:9px;margin-top:-4px;left:-18px;background:var(--vio)}
+.slot{background:#ffffff06;border:2px dashed #8a5cff99;color:#cbb8ff;padding:10px;margin:6px 0;border-radius:14px;font-size:15px;font-weight:600;box-shadow:none}
+.slot:active{background:#8a5cff33}
+.song{display:flex;align-items:stretch;margin:8px 0;border-radius:16px;background:#ffffff0d;border:1px solid var(--line)}
+.song .yr{flex:none;min-width:84px;display:grid;place-items:center;padding:12px 8px;font-size:34px;font-weight:800;color:#150d2b;background:var(--c);letter-spacing:.5px;border-radius:15px 0 0 15px}
+.song .tx{padding:10px 14px;align-self:center}
+.ti{font-weight:700;line-height:1.2}.ar{color:var(--mu);font-size:14px}
+.res{text-align:center;font-size:28px;font-weight:800;padding:14px;border-radius:18px;margin:10px 0;animation:pop .35s ease-out}
+.res.ok{background:linear-gradient(135deg,#27d6a0,#2fb8ff);color:#06231c}.res.no{background:linear-gradient(135deg,#ff5a5f,#ff3d8b);color:#fff}
+table td,table th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table th{color:var(--mu)}
+</style></head><body><div id="app"></div>
 <script src="songs.js"></script>
 <script>
 
 const SONGS=(typeof RAW=="undefined"?"":RAW).split(";").filter(Boolean).map(s=>{const a=s.split("|");return[a[0],a[1],+a[2],a[3]||""]});
 const NOW=2026;let P=[],cur=0,goal=10,used=new Set(),song=null,res=null,winner=null;
+const col=y=>y<1970?"#ffb938":y<1980?"#ff7a3d":y<1990?"#ff3d8b":y<2000?"#a07bff":y<2010?"#2fb8ff":y<2020?"#2fe0c8":"#c6f24a";
 const $=id=>document.getElementById(id),app=$("app");
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function pick(p){const c=NOW-p.age+16;let pool=SONGS.filter(s=>!used.has(s));if(!pool.length){used.clear();pool=SONGS.slice()}
 const w=pool.map(s=>p.age<=16?(s[2]>=NOW-p.age-2?1:.5*Math.exp(-Math.pow((NOW-p.age-2-s[2])/5,2)/2)+.003):Math.exp(-Math.pow((s[2]-c)/8,2)/2)+.03);let r=Math.random()*w.reduce((a,b)=>a+b,0);
 for(let i=0;i<pool.length;i++){r-=w[i];if(r<=0){used.add(pool[i]);return pool[i]}}const s=pool[0];used.add(s);return s}
 function setup(){
-app.innerHTML=`<h1>🎵 Hit Star</h1><p>Spieler mit Alter eintragen. Die Songs passen zur Jugendzeit des Spielers, der gerade dran ist.</p>
+app.innerHTML=`<h1><span class="logo"></span>Hit Star</h1><p>Spieler mit Alter eintragen. Die Songs passen zur Jugendzeit des Spielers, der gerade dran ist.</p>
 <div class="card"><div class="row"><input id="n" placeholder="Name" maxlength="20"><input id="a" type="number" inputmode="numeric" placeholder="Alter" min="5" max="99"></div>
 <button class="sec" onclick="add()">+ Spieler hinzufügen</button></div>
 ${P.map((p,i)=>`<div class="card pl"><span><b>${esc(p.name)}</b> · ${p.age} Jahre</span><button class="x sec" onclick="P.splice(${i},1);setup()">✕</button></div>`).join("")}
@@ -60,21 +88,21 @@ function start(){used.clear();P.forEach(p=>{p.tl=[pick(p)];p.tk=0});cur=0;winner
 function play(){const p=P[cur],q=encodeURIComponent(song[0]+" "+song[1]);
 let h=`<div class="sc">${P.map((x,i)=>`<span class="chip ${i==cur?"on":""}">${esc(x.name)} ${x.tl.length}/${goal} · ${x.tk} 🪙</span>`).join("")}</div>
 <h2>${esc(p.name)} ist dran</h2>`;
-if(!res){h+=`<a class="btn sp" href="https://open.spotify.com/search/${q}" target="_blank" rel="noopener">▶ Song in Spotify öffnen</a>
+if(!res){h+=`<div class="vinyl"><span>?</span></div><a class="btn sp" href="https://open.spotify.com/search/${q}" target="_blank" rel="noopener">▶ Song in Spotify öffnen</a>
 <div class="card"><p style="margin:0 0 8px"><b>Pflicht:</b> Titel oder Interpret eintragen, sonst zählt die Karte nicht. Bonus: beides richtig = 1 🪙, Jahr genau = 1 🪙</p>${need?`<p style="color:var(--no);font-weight:700;margin:0 0 8px">Bitte erst Titel oder Interpret eintragen!</p>`:""}
 <div class="row" style="margin-bottom:8px"><input id="gt" placeholder="Titel (oder Interpret)" value="${esc(G.t)}" oninput="G.t=this.value;save()" style="flex:1;width:auto"><button class="x" onclick="mic('t',this)" style="width:56px;margin:0;font-size:20px">🎤</button></div>
 <div class="row" style="margin-bottom:8px"><input id="ga" placeholder="Interpret (oder Titel)" value="${esc(G.a)}" oninput="G.a=this.value;save()" style="flex:1;width:auto"><button class="x" onclick="mic('a',this)" style="width:56px;margin:0;font-size:20px">🎤</button></div><p id="ms" style="margin:0 0 8px;font-size:14px"></p>
 <select onchange="G.y=this.value;save()"><option value="">Jahr genau (optional)</option>${Array.from({length:66},(_,k)=>1960+k).map(y=>`<option ${G.y==y?"selected":""}>${y}</option>`).join("")}</select></div>
 <p>Dann tippe unten, wo der Song in deiner Zeitleiste hingehört.</p>`}
 else{h+=`<div class="res ${res.ok?"ok":"no"}">${res.bought?"Karte gekauft ✓":res.ok?"Richtig ✓":!res.pl?"Falsch einsortiert ✗":"Titel/Interpret nicht erkannt ✗"}</div>
-<div class="card song"><div class="yr">${song[2]}</div><div><div class="ti">${esc(song[0])}</div><div class="ar">${esc(song[1])}</div></div></div>
+<div class="song" style="--c:${col(song[2])}"><div class="yr">${song[2]}</div><div class="tx"><div class="ti">${esc(song[0])}</div><div class="ar">${esc(song[1])}</div></div></div>
 <div class="card"><small>💡 ${esc(song[3])}</small></div><div class="card">Titel ${res.tt?"✓":"✗"} · Interpret ${res.aa?"✓":"✗"} · Jahr genau ${res.yy?"✓":"✗"}<br><b>+${res.gain} 🪙</b></div>`;
-if(!res.ok&&p.tk>=3)h+=`<button class="sec" onclick="buy()">3 🪙 einlösen: Karte behalten</button>`}
-h+=`<h2>Zeitleiste von ${esc(p.name)}</h2>`;
+if(!res.ok&&p.tk>=3)h+=`<button class="sec" onclick="buy()">3 🪙 einlösen: Karte behalten</button>`;h+=`<button onclick="next()">Weiter</button>`}
+h+=`<h2>Zeitleiste von ${esc(p.name)}</h2><div class="tl">`;
 p.tl.forEach((s,i)=>{if(!res)h+=`<button class="slot" onclick="place(${i})">${lab(p.tl,i)}</button>`;
-h+=`<div class="card song"><div class="yr">${s[2]}</div><div><div class="ti">${esc(s[0])}</div><div class="ar">${esc(s[1])}</div></div></div>`});
+h+=`<div class="song" style="--c:${col(s[2])}"><div class="yr">${s[2]}</div><div class="tx"><div class="ti">${esc(s[0])}</div><div class="ar">${esc(s[1])}</div></div></div>`});
 if(!res)h+=`<button class="slot" onclick="place(${p.tl.length})">${lab(p.tl,p.tl.length)}</button>`;
-else h+=`<button onclick="next()">Weiter</button>`;
+h+="</div>";
 h+=`<button class="sec" onclick="newGame(this)" style="margin-top:24px">🔄 Neues Spiel</button>`;app.innerHTML=h}
 function mic(k,btn){const SR=window.SpeechRecognition||window.webkitSpeechRecognition,st=document.getElementById("ms");
 if(!SR){st.textContent="Spracheingabe geht hier nicht. Nutze das Mikrofon auf der Tastatur.";return}
