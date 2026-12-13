@@ -56,7 +56,7 @@ table th{color:var(--mu)}
 <script>
 
 const SONGS=(typeof RAW=="undefined"?"":RAW).split(";").filter(Boolean).map(s=>{const a=s.split("|");return[a[0],a[1],+a[2],a[3]||""]});
-const NOW=2026;let P=[],cur=0,goal=10,used=new Set(),song=null,res=null,winner=null;
+const NOW=2026;let P=[],cur=0,goal=9999,used=new Set(),song=null,res=null,winner=null;
 const col=y=>y<1970?"#ffb938":y<1980?"#ff7a3d":y<1990?"#ff3d8b":y<2000?"#a07bff":y<2010?"#2fb8ff":y<2020?"#2fe0c8":"#c6f24a";
 const $=id=>document.getElementById(id),app=$("app");
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -64,12 +64,12 @@ function pick(p){const c=NOW-p.age+16;let pool=SONGS.filter(s=>!used.has(s));if(
 const w=pool.map(s=>p.age<=16?(s[2]>=NOW-p.age-2?1:.5*Math.exp(-Math.pow((NOW-p.age-2-s[2])/5,2)/2)+.003):Math.exp(-Math.pow((s[2]-c)/8,2)/2)+.03);let r=Math.random()*w.reduce((a,b)=>a+b,0);
 for(let i=0;i<pool.length;i++){r-=w[i];if(r<=0){used.add(pool[i]);return pool[i]}}const s=pool[0];used.add(s);return s}
 function setup(){
-app.innerHTML=`<h1><span class="logo"></span><span>Hit Star<span class="sub">Schlemmi Edition</span></span></h1><p>Spieler mit Alter eintragen. Die Songs passen zur Jugendzeit des Spielers, der gerade dran ist.</p>
+app.innerHTML=`<h1><span class="logo"></span><span>Hit Star<span class="sub">Schlemmi Edition</span></span></h1><p>Spieler mit Alter eintragen. Die Songs passen zur Jugendzeit des Spielers, der gerade dran ist.</p>${authMsg?`<div class="card">${esc(authMsg)}</div>`:""}
 <div class="card"><div class="row"><input id="n" placeholder="Name" maxlength="20"><input id="a" type="number" inputmode="numeric" placeholder="Alter" min="5" max="99"></div>
 <button class="sec" onclick="add()">+ Spieler hinzufügen</button></div>
 ${P.map((p,i)=>`<div class="card pl"><span><b>${esc(p.name)}</b> · ${p.age} Jahre</span><button class="x sec" onclick="P.splice(${i},1);setup()">✕</button></div>`).join("")}
-<h2>Ziel: Karten in der Zeitleiste</h2><select onchange="goal=+this.value">${[5,7,10,15].map(g=>`<option ${g==goal?"selected":""}>${g}</option>`).join("")}</select>
-<button class="sec" onclick="list()">Songliste ansehen</button><button onclick="start()" ${P.length<1?"disabled style=opacity:.4":""}>Spiel starten</button>`}
+
+${srcBox()}<button class="sec" onclick="list()">Songliste ansehen</button><button onclick="start()" ${P.length<1?"disabled style=opacity:.4":""}>Spiel starten</button>`}
 function list(){const r=SONGS.slice().sort((a,b)=>a[2]-b[2]);app.innerHTML=`<button class="sec" onclick="setup()">← Zurück</button><h2>Songliste (${r.length})</h2><div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:14px;min-width:600px"><tr><th>Jahr</th><th>Interpret</th><th>Titel</th><th>Fun-Fact</th></tr>${r.map(x=>`<tr><td>${x[2]}</td><td>${esc(x[1])}</td><td>${esc(x[0])}</td><td>${esc(x[3])}</td></tr>`).join("")}</table></div>`}
 function add(){const n=$("n").value.trim(),a=+$("a").value;if(!n||!(a>=5&&a<=99))return alert?0:0;P.push({name:n,age:a,tl:[],tk:0});setup()}
 const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
@@ -88,18 +88,22 @@ for(const w of cw)if(w.length>=5&&gw.some(x=>x.length>=4&&(near(x,w)||near(phon(
 return false}
 let G={t:"",a:"",y:""},need=false;
 function ins(t,s){let i=0;while(i<t.length&&t[i][2]<=s[2])i++;t.splice(i,0,s)}
-function start(){for(let i=P.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[P[i],P[j]]=[P[j],P[i]]}used.clear();P.forEach(p=>{p.tl=[pick(p)];p.tk=0});cur=0;winner=null;res=null;G={t:"",a:"",y:""};song=pick(P[0]);play()}
+let busy=false,notice="",authMsg="";const usedS=new Set();
+function loading(t){app.innerHTML=`<div class="vinyl"><span>♪</span></div><h2 style="text-align:center">${t}</h2>`}
+async function start(){if(busy)return;if(cfg.src==="spotify"&&!tok()){authMsg="Bitte zuerst mit Spotify verbinden.";setup();return}
+busy=true;try{for(let i=P.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[P[i],P[j]]=[P[j],P[i]]}used.clear();usedS.clear();notice="";loading("Songs werden gesucht …");
+for(const p of P){p.tk=0;p.tl=[await nextSong(p)]}cur=0;winner=null;res=null;G={t:"",a:"",y:""};song=await nextSong(P[0]);play()}finally{busy=false}}
 function play(){const p=P[cur],q=encodeURIComponent(song[0]+" "+song[1]);
-let h=`<div class="sc">${P.map((x,i)=>`<span class="chip ${i==cur?"on":""}">${esc(x.name)} ${x.tl.length}/${goal} · ${x.tk} 🪙</span>`).join("")}</div>
-<h2>${esc(p.name)} ist dran</h2>`;
-if(!res){const nm=G.w==="name";h+=`<div class="vinyl"><span>?</span></div><a class="btn sp" href="https://open.spotify.com/search/${q}" target="_blank" rel="noopener">▶ Song in Spotify öffnen</a>
+let h=`<div class="sc">${P.map((x,i)=>`<span class="chip ${i==cur?"on":""}">${esc(x.name)} ${x.tl.length} Karten · ${x.tk} 🪙</span>`).join("")}</div>
+<h2>${esc(p.name)} ist dran</h2>${notice?`<div class="card"><small>${esc(notice)}</small></div>`:""}`;
+if(!res){const nm=G.w==="name";h+=`<div class="vinyl"><span>?</span></div><a class="btn sp" href="${song[4]?"https://open.spotify.com/track/"+song[4]:"https://open.spotify.com/search/"+q}" target="_blank" rel="noopener">▶ Song in Spotify öffnen</a>
 <div class="seg"><button class="${nm?"":"on"}" onclick="setW('jahr')">Jahr einsortieren</button><button class="${nm?"on":""}" onclick="setW('name')">Titel &amp; Interpret</button></div>`;
 const inp=`<input id="gt" placeholder="Titel" value="${esc(G.t)}" oninput="G.t=this.value;save()" style="margin-bottom:8px"><input id="ga" placeholder="Interpret" value="${esc(G.a)}" oninput="G.a=this.value;save()" style="margin-bottom:8px">`;
-if(!nm)h+=`<div class="card"><p style="margin:0 0 8px">Bonus (optional): Titel und Interpret richtig = 1 🪙, Jahr genau = 1 🪙</p>${inp}<select onchange="G.y=this.value;save()"><option value="">Jahr genau (optional)</option>${Array.from({length:66},(_,k)=>1960+k).map(y=>`<option ${G.y==y?"selected":""}>${y}</option>`).join("")}</select></div><p>Tippe unten, wo der Song in deiner Zeitleiste hingehört.</p>`;
+if(!nm)h+=`<div class="card"><p style="margin:0 0 8px">Bonus (optional): Titel und Interpret richtig = 1 🪙, Jahr genau = 1 🪙</p>${inp}<select onchange="G.y=this.value;save()"><option value="">Jahr genau (optional)</option>${YEARS.map(y=>`<option ${G.y==y?"selected":""}>${y}</option>`).join("")}</select></div><p>Tippe unten, wo der Song in deiner Zeitleiste hingehört.</p>`;
 else h+=`<div class="card"><p style="margin:0 0 8px">${kid(p)?"Beim Jahr unsicher? Gib Titel oder Interpret ein. Stimmt eins davon, bekommst du die Karte trotzdem.":"Beim Jahr unsicher? Gib Titel und Interpret ein. Stimmt beides, bekommst du die Karte trotzdem."}</p>${need?`<p style="color:var(--no);font-weight:700;margin:0 0 8px">${kid(p)?"Bitte Titel oder Interpret eintragen!":"Bitte Titel und Interpret eintragen!"}</p>`:""}${inp}<button onclick="checkName()" style="margin-bottom:0">Antwort prüfen</button></div>`}
 else{h+=`<div class="res ${res.ok?"ok":"no"}">${res.bought?"Karte gekauft ✓":res.ok?(res.by=="name"?"Richtig erkannt ✓":"Richtig ✓"):res.by=="name"?"Titel/Interpret nicht erkannt ✗":"Falsch einsortiert ✗"}</div>
 <div class="song" style="--c:${col(song[2])}"><div class="yr">${song[2]}</div><div class="tx"><div class="ti">${esc(song[0])}</div><div class="ar">${esc(song[1])}</div></div></div>
-<div class="card"><small>💡 ${esc(song[3])}</small></div><div class="card">Titel ${res.tt?"✓":"✗"} · Interpret ${res.aa?"✓":"✗"}${res.by=="name"?"":` · Jahr genau ${res.yy?"✓":"✗"}<br><b>+${res.gain} 🪙</b>`}</div>`;
+${song[3]?`<div class="card"><small>${song[4]?"":"💡 "}${esc(song[3])}</small></div>`:""}<div class="card">Titel ${res.tt?"✓":"✗"} · Interpret ${res.aa?"✓":"✗"}${res.by=="name"?"":` · Jahr genau ${res.yy?"✓":"✗"}<br><b>+${res.gain} 🪙</b>`}</div>`;
 if(!res.ok&&p.tk>=3)h+=`<button class="sec" onclick="buy()">3 🪙 einlösen: Karte behalten</button>`;h+=`<button onclick="next()">Weiter</button>`}
 h+=`<h2>Zeitleiste von ${esc(p.name)}</h2><div class="tl">`;
 p.tl.forEach((s,i)=>{if(!res&&G.w!=="name")h+=`<button class="slot" onclick="place(${i})">${lab(p.tl,i)}</button>`;
@@ -116,17 +120,59 @@ const tt=like(G.t,song[0])||like(G.a,song[0]),aa=like(G.a,song[1])||like(G.t,son
 if(ok)ins(p.tl,song);need=false;res={ok,pl:ok,tt,aa,yy:false,gain:0,by:"name"};play()}
 function setW(w){G.w=w;need=false;play()}
 function buy(){const p=P[cur];p.tk-=3;ins(p.tl,song);res.ok=true;res.bought=true;play()}
-function next(){if(res.ok&&P[cur].tl.length>=goal){winner=P[cur];return end()}res=null;need=false;G={t:"",a:"",y:""};cur=(cur+1)%P.length;song=pick(P[cur]);play()}
+async function next(){if(busy)return;if(res.ok&&P[cur].tl.length>=goal){winner=P[cur];return end()}
+busy=true;try{res=null;need=false;G={t:"",a:"",y:""};cur=(cur+1)%P.length;loading("Nächster Song …");song=await nextSong(P[cur]);play()}finally{busy=false}}
 function end(){app.innerHTML=`<h1>🏆 ${esc(winner.name)} gewinnt!</h1><p>${goal} Karten richtig einsortiert.</p><button onclick="start()">Nochmal mit denselben Spielern</button><button class="sec" onclick="setup()">Spieler ändern</button><button class="sec" onclick="newGame(this)">🔄 Neues Spiel</button>`}
 
+const NOW_Y=NOW,YEARS=Array.from({length:67},(_,k)=>1960+k);
+const CFG_KEY="hs_cfg",TOK_KEY="hs_tok",VER_KEY="hs_ver";
+let cfg={};try{cfg=JSON.parse(localStorage.getItem(CFG_KEY))||{}}catch(e){}
+const saveCfg=()=>{try{localStorage.setItem(CFG_KEY,JSON.stringify(cfg))}catch(e){}};
+const tok=()=>{try{return JSON.parse(localStorage.getItem(TOK_KEY))}catch(e){return null}};
+const REDIR=location.origin+location.pathname.replace(/index\.html$/,"");
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+function saveTok(j){const o=tok()||{};try{localStorage.setItem(TOK_KEY,JSON.stringify({access:j.access_token,refresh:j.refresh_token||o.refresh,exp:Date.now()+(j.expires_in-60)*1000}))}catch(e){}}
+async function connect(){const cid=(document.getElementById("cid").value||"").trim();if(!cid){authMsg="Bitte zuerst die Client-ID eintragen.";setup();return}
+cfg.cid=cid;saveCfg();const v=b64u(crypto.getRandomValues(new Uint8Array(48)));try{localStorage.setItem(VER_KEY,v)}catch(e){}
+const ch=b64u(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v)));
+location.href="https://accounts.spotify.com/authorize?"+new URLSearchParams({client_id:cid,response_type:"code",redirect_uri:REDIR,code_challenge_method:"S256",code_challenge:ch})}
+async function handleAuth(){const u=new URL(location.href),code=u.searchParams.get("code"),err=u.searchParams.get("error");if(!code&&!err)return;
+try{history.replaceState({},"",REDIR)}catch(e){}
+if(err){authMsg="Spotify-Anmeldung abgebrochen ("+err+")";return}
+try{const r=await fetch("https://accounts.spotify.com/api/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({grant_type:"authorization_code",code,redirect_uri:REDIR,client_id:cfg.cid,code_verifier:localStorage.getItem(VER_KEY)||""})});
+const j=await r.json();if(!r.ok)throw new Error(j.error_description||j.error);saveTok(j);cfg.src="spotify";saveCfg();authMsg="Mit Spotify verbunden ✓"}catch(e){authMsg="Anmeldung fehlgeschlagen: "+e.message}}
+async function token(){const t=tok();if(!t)throw new Error("nicht verbunden");if(Date.now()<t.exp)return t.access;
+const r=await fetch("https://accounts.spotify.com/api/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({grant_type:"refresh_token",refresh_token:t.refresh||"",client_id:cfg.cid})});
+const j=await r.json();if(!r.ok)throw new Error("Anmeldung abgelaufen, bitte neu verbinden");saveTok(j);return j.access_token}
+function disc(){try{localStorage.removeItem(TOK_KEY)}catch(e){}authMsg="Von Spotify getrennt.";setup()}
+function setSrc(x){cfg.src=x;saveCfg();authMsg="";setup()}
+function copyR(){try{navigator.clipboard.writeText(REDIR);authMsg="Adresse kopiert."}catch(e){authMsg="Bitte die Adresse markieren und kopieren."}setup()}
+function srcBox(){const sp=cfg.src==="spotify";
+let h=`<h2>Songquelle</h2><div class="seg"><button class="${sp?"":"on"}" onclick="setSrc('list')">Eingebaute Liste</button><button class="${sp?"on":""}" onclick="setSrc('spotify')">Ganz Spotify</button></div>`;
+if(!sp)return h+`<p>${SONGS.length} ausgewählte Hits mit Fun-Facts.</p>`;
+if(tok())return h+`<div class="card">✓ Mit Spotify verbunden. Die Songs werden zufällig aus ganz Spotify nach Jahr gesucht.<button class="sec" onclick="disc()" style="margin-bottom:0">Trennen</button></div>`;
+return h+`<div class="card"><p style="margin:0 0 8px">Einmalig einrichten: In der Spotify-Developer-App die Client-ID erzeugen und diese Adresse als Redirect-URI eintragen:</p><p style="margin:0 0 8px;word-break:break-all;color:var(--amb);user-select:all">${esc(REDIR)}</p><button class="sec" onclick="copyR()" style="margin:0 0 10px">Adresse kopieren</button>
+<input id="cid" placeholder="Client-ID" value="${esc(cfg.cid||"")}" autocapitalize="off" autocorrect="off" style="margin-bottom:8px"><button onclick="connect()" style="margin-bottom:0">Mit Spotify verbinden</button></div>`}
+const BAD=/remaster|deluxe|anniversary|expanded|edition|best of|greatest|hits|collection|essential|anthology|compilation|live|unplugged|karaoke|tribute|sampler|now that|\bnow\b|party|version|instrumental|acoustic|mono|stereo|reissue|bonus|remix|radio edit|sped|slowed|cover|dj mix|medley/i;
+const wy=(y,p)=>p.age<=16?(y>=NOW-p.age-2?1:.5*Math.exp(-Math.pow((NOW-p.age-2-y)/5,2)/2)+.003):Math.exp(-Math.pow((y-(NOW-p.age+16))/8,2)/2)+.03;
+const cache={};
+async function spSearch(y,off){const k=y+"/"+off;if(cache[k])return cache[k];
+const r=await fetch("https://api.spotify.com/v1/search?"+new URLSearchParams({q:"year:"+y,type:"track",limit:"10",offset:String(off),market:"DE"}),{headers:{Authorization:"Bearer "+await token()}});
+if(!r.ok)throw new Error(r.status==403?"Fehler 403 (Konto in der Spotify-App nicht freigegeben?)":r.status==429?"Fehler 429 (zu viele Anfragen)":r.status==401?"Fehler 401 (bitte neu verbinden)":"Fehler "+r.status);
+const j=await r.json();return cache[k]=(j.tracks&&j.tracks.items||[]).filter(t=>t&&t.album&&t.album.album_type!=="compilation"&&String(t.album.release_date).slice(0,4)==y&&!BAD.test(t.name)&&!BAD.test(t.album.name)&&t.artists&&t.artists.length&&t.artists[0].name!=="Various Artists")}
+async function spotSong(p){for(let n=0;n<8;n++){const w=YEARS.map(y=>wy(y,p));let r=Math.random()*w.reduce((a,b)=>a+b,0),yi=0;for(;yi<YEARS.length-1;yi++){r-=w[yi];if(r<=0)break}const y=YEARS[yi];
+const items=(await spSearch(y,[0,10,20,30][Math.floor(Math.random()*4)])).filter(t=>!usedS.has(t.name+"|"+t.artists[0].name));if(!items.length)continue;
+const t=items[Math.floor(Math.random()*items.length)];usedS.add(t.name+"|"+t.artists[0].name);return[t.name,t.artists.map(a=>a.name).join(", "),y,"Album: "+t.album.name,t.id]}
+throw new Error("keine passenden Songs gefunden")}
+async function nextSong(p){if(cfg.src==="spotify"){try{notice="";return await spotSong(p)}catch(e){notice="Spotify: "+(e.message||e)+". Dieser Song kommt aus der eingebauten Liste."}}return pick(p)}
 let mode="setup";const KEY="hitstar-v1";
 const ix=x=>x[0]+"|"+x[1];const fd=k=>SONGS.find(x=>ix(x)==k);
 function lab(t,i){const a=t[i-1],b=t[i];return !a?"vor "+b[2]:!b?"nach "+a[2]:"zwischen "+a[2]+" und "+b[2]}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({P:P.map(p=>({name:p.name,age:p.age,tk:p.tk||0,tl:p.tl.map(ix)})),cur,goal,used:[...used].map(ix),song:song?ix(song):"",res,G,winner:winner?P.indexOf(winner):-1,mode}))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({P:P.map(p=>({name:p.name,age:p.age,tk:p.tk||0,tl:p.tl})),cur,goal,used:[...used].map(ix),usedS:[...usedS],song:song||null,res,G,winner:winner?P.indexOf(winner):-1,mode}))}catch(e){}}
 function newGame(btn){if(!window._c){window._c=1;btn.textContent="Sicher? Nochmal tippen";setTimeout(()=>{window._c=0;try{btn.textContent="🔄 Neues Spiel"}catch(e){}},3000);return}
 window._c=0;try{localStorage.removeItem(KEY)}catch(e){}P=[];cur=0;used=new Set();song=null;res=null;winner=null;G={t:"",a:"",y:""};setup()}
-function load(){if(!SONGS.length){app.innerHTML="<h2>songs.js fehlt</h2><p>Lade die Datei songs.js zusammen mit index.html in dein GitHub-Repository hoch.</p>";return}try{const d=JSON.parse(localStorage.getItem(KEY)||"null");
-if(d&&d.P&&d.P.length){P=d.P.map(p=>({name:p.name,age:p.age,tk:p.tk,tl:p.tl.map(fd).filter(Boolean)}));cur=d.cur||0;goal=d.goal||10;used=new Set((d.used||[]).map(fd).filter(Boolean));song=d.song?fd(d.song)||null:null;res=d.res||null;G=d.G||{t:"",a:"",y:""};winner=d.winner>=0?P[d.winner]:null;
+async function load(){await handleAuth();if(!SONGS.length){app.innerHTML="<h2>songs.js fehlt</h2><p>Lade die Datei songs.js zusammen mit index.html in dein GitHub-Repository hoch.</p>";return}try{const d=JSON.parse(localStorage.getItem(KEY)||"null");
+if(d&&d.P&&d.P.length){P=d.P.map(p=>({name:p.name,age:p.age,tk:p.tk,tl:(p.tl||[]).filter(Array.isArray)}));cur=d.cur||0;goal=9999;used=new Set((d.used||[]).map(fd).filter(Boolean));song=Array.isArray(d.song)?d.song:null;usedS.clear();(d.usedS||[]).forEach(k=>usedS.add(k));res=d.res||null;G=d.G||{t:"",a:"",y:""};winner=d.winner>=0?P[d.winner]:null;
 if(d.mode=="play"&&song&&P[cur])return play();if(d.mode=="end"&&winner)return end()}}catch(e){}setup()}
 const _s=setup,_p=play,_e=end;
 setup=function(){mode="setup";_s();save()};play=function(){mode="play";_p();save()};end=function(){mode="end";_e();save()};
